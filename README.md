@@ -94,7 +94,7 @@ I used **Qwen/Qwen2.5-0.5B-Instruct** on a **Tesla T4 GPU** in Google Colab. The
 | Best validation loss | **1.0221** (epoch 7) |
 | Final validation loss | **1.0382** |
 
-The training run completed, but lower loss did not guarantee correct answers. The before-and-after comparison records both improvements and unsupported or inconsistent responses. The shop facts are fictional and should not be treated as real commercial policies.
+For Group 5’s Busy Student scenario, I developed **StudyFlow** as an individual concept. The presentation includes a week-view mock-up and shows how a student could revise a plan when a group meeting takes the hour reserved for assignment testing. The portfolio includes the [concept PDF](Lab-02-LLM-Everyday-Life/StudyFlow-concept.pdf), [presentation and mock-up](Lab-02-LLM-Everyday-Life/group-activity/StudyFlow-presentation.pptx), and [group activity records](Lab-02-LLM-Everyday-Life/group-activity/).
 
 **Evidence:** [Notebook](Lab-04-LoRA-Fine-Tuning/notebooks/LabSheet_4.ipynb) · [Experiment summary](Lab-04-LoRA-Fine-Tuning/results/experiment-summary.json) · [Before/after comparison](Lab-04-LoRA-Fine-Tuning/results/original-vs-finetuned.csv) · [Saved adapter](Lab-04-LoRA-Fine-Tuning/saved-adapter/)
 
