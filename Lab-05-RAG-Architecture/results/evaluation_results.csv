@@ -1,0 +1,49 @@
+﻿question,reference_answer,expected_source,expected_page,retrieved_sources,retrieved_pages,source_hit_at_k,source_reciprocal_rank,page_hit_at_k,page_reciprocal_rank,model_answer,latency_seconds,manual_answer_correct,manual_citation_correct,manual_notes,
+Is CS304.3 Advanced Database Management Systems core or elective in Software Engineering?,"Elective, 3 credits.",e420ab94c440_COMPUTING_AWARD_HANDBOOK_MOHE__2_.pdf,10,e420ab94c440_COMPUTING_AWARD_HANDBOOK_MOHE__2_.pdf | e420ab94c440_COMPUTING_AWARD_HANDBOOK_MOHE__2_.pdf | e420ab94c440_COMPUTING_AWARD_HANDBOOK_MOHE__2_.pdf | e420ab94c440_COMPUTING_AWARD_HANDBOOK_MOHE__2_.pdf,[1] e420ab94c440_COMPUTING_AWARD_HANDBOOK_MOHE__2_.pdf p.10 | [2] e420ab94c440_COMPUTING_AWARD_HANDBOOK_MOHE__2_.pdf p.10 | [3] e420ab94c440_COMPUTING_AWARD_HANDBOOK_MOHE__2_.pdf p.16 | [4] e420ab94c440_COMPUTING_AWARD_HANDBOOK_MOHE__2_.pdf p.7,1,1,1,1,"According to the provided documents, CS304.3 Advanced Database Management Systems is listed as a Core module.",29.64,No,No,"Page 10 was retrieved at rank 1. The model answered Core, but the Software Engineering table lists Elective. The answer gave no citation.",
+Is CS304.3 Advanced Database Management Systems core or elective in Computer Science?,"Core, 3 credits.",e420ab94c440_COMPUTING_AWARD_HANDBOOK_MOHE__2_.pdf,13,e420ab94c440_COMPUTING_AWARD_HANDBOOK_MOHE__2_.pdf | e420ab94c440_COMPUTING_AWARD_HANDBOOK_MOHE__2_.pdf | e420ab94c440_COMPUTING_AWARD_HANDBOOK_MOHE__2_.pdf | e420ab94c440_COMPUTING_AWARD_HANDBOOK_MOHE__2_.pdf,[1] e420ab94c440_COMPUTING_AWARD_HANDBOOK_MOHE__2_.pdf p.10 | [2] e420ab94c440_COMPUTING_AWARD_HANDBOOK_MOHE__2_.pdf p.10 | [3] e420ab94c440_COMPUTING_AWARD_HANDBOOK_MOHE__2_.pdf p.16 | [4] e420ab94c440_COMPUTING_AWARD_HANDBOOK_MOHE__2_.pdf p.16,1,1,0,0,"According to the document excerpts, CS304.3 Advanced Database Management Systems is listed as a Core module with a credit value of 3.",13.36,Yes,No,"	Core and 3 credits are correct. The expected Computer Science page 13 was absent from the top four, and the answer gave no citation.",
+What is the Year 2 Computer Science module code for Systems Fundamentals?,CS202.3,e420ab94c440_COMPUTING_AWARD_HANDBOOK_MOHE__2_.pdf,13,e420ab94c440_COMPUTING_AWARD_HANDBOOK_MOHE__2_.pdf | e420ab94c440_COMPUTING_AWARD_HANDBOOK_MOHE__2_.pdf | e420ab94c440_COMPUTING_AWARD_HANDBOOK_MOHE__2_.pdf | e420ab94c440_COMPUTING_AWARD_HANDBOOK_MOHE__2_.pdf,[1] e420ab94c440_COMPUTING_AWARD_HANDBOOK_MOHE__2_.pdf p.13 | [2] e420ab94c440_COMPUTING_AWARD_HANDBOOK_MOHE__2_.pdf p.7 | [3] e420ab94c440_COMPUTING_AWARD_HANDBOOK_MOHE__2_.pdf p.10 | [4] e420ab94c440_COMPUTING_AWARD_HANDBOOK_MOHE__2_.pdf p.16,1,1,1,1,"[2] FILE: e420ab94c440_COMPUTING_AWARD_HANDBOOK_MOHE__2_.pdf (page 7)
+
+Module Code 
+Module Name 
+Credit 
+Value 
+Type 
+SE201.3 
+Systems Analysis and Design 
+3 
+Core 
+SE204.3 
+Development of Enterprise Applications I 
+3 
+Core 
+IS202.3 
+Foundations of Information Systems 
+3 
+Core 
+BS201.3 
+Business Studies 
+3 
+Core 
+SE202.3 
+Introduction to Software Engineering 
+3 
+Core 
+CN201.3 
+Computer Networks 
+3 
+Core 
+SE206.3 
+Human Computer Interaction 
+3 
+Core 
+IS204.3 
+Business Process Management 
+3 
+Core 
+IS202.3 
+Enterprise Systems 
+3 
+Core 
+
+The Year 2 Computer Science module code for Systems Fundamentals is SE201.3.",46.66,No,No,"Page 13 was retrieved at rank 1. The model cited page 7 and returned SE201.3, which its own excerpt identifies as Systems Analysis and Design. The correct code is CS202.3.",
+Which room is assigned to the CS304.3 exam on 17 March 2031?,The handbook does not specify the room.,,,e420ab94c440_COMPUTING_AWARD_HANDBOOK_MOHE__2_.pdf | e420ab94c440_COMPUTING_AWARD_HANDBOOK_MOHE__2_.pdf | e420ab94c440_COMPUTING_AWARD_HANDBOOK_MOHE__2_.pdf | e420ab94c440_COMPUTING_AWARD_HANDBOOK_MOHE__2_.pdf,[1] e420ab94c440_COMPUTING_AWARD_HANDBOOK_MOHE__2_.pdf p.16 | [2] e420ab94c440_COMPUTING_AWARD_HANDBOOK_MOHE__2_.pdf p.7 | [3] e420ab94c440_COMPUTING_AWARD_HANDBOOK_MOHE__2_.pdf p.10 | [4] e420ab94c440_COMPUTING_AWARD_HANDBOOK_MOHE__2_.pdf p.14,,,,,I couldn't find that information in the uploaded documents.,29.36,Yes,N/A,The handbook does not specify the room. The model correctly said it could not find that information.,

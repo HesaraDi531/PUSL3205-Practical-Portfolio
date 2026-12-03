@@ -3,253 +3,215 @@
 **Module:** PUSL3205 – Large Language Models and Generative AI  
 **Lab:** 05 – RAG Architecture  
 **Development environment:** Visual Studio Code, Python 3.12, Windows  
-**Tools:** LangChain, Ollama, ChromaDB, Streamlit, PyMuPDF
+**Main tools:** LangChain, Ollama, ChromaDB, Streamlit and PyMuPDF
 
 ## 1. Laboratory session
 
-For this lab, I worked on a local question-answering assistant that uses information from university documents instead of relying only on what a language model already knows. The idea is straightforward: upload a handbook, ask a question, find the relevant passages, and use those passages to prepare an answer.
+I built **University AI Assistant**, a local question-answering application for university documents. I started with a terminal interface and then added a Streamlit chat interface where a user can upload a handbook, ask a question and inspect the retrieved passages.
 
-The application is called **University AI Assistant**. I built a terminal version first and then a Streamlit interface where documents can be uploaded and questions can be asked through a chat window. The project is based on the RAG architecture covered in Lab Sheet 05.
-
-I used an NSBM Computing Awards Handbook as my test document. I kept the work local using Ollama rather than connecting to a paid LLM API.
+I used the NSBM Computing Awards Handbook to test the application. One module, **CS304.3 Advanced Database Management Systems**, made a useful test case because it is elective in Software Engineering and core in Computer Science. The module code and title are identical in both tables. A student needs the answer for their own programme.
 
 ## 2. Objective
 
-My main objective was to understand how **Retrieval-Augmented Generation (RAG)** works in a practical application, from extracting PDF text to retrieving relevant information and generating a response.
+My objective was to implement a retrieval-augmented generation (RAG) pipeline and check whether its answers could be traced to the handbook. The work covered:
 
-The work covered:
-
-- Setting up the Python environment and local Ollama models.
-- Reading PDF and DOCX files and dividing their text into smaller chunks.
-- Creating document embeddings and storing them in ChromaDB.
-- Retrieving relevant chunks for a user's question.
-- Generating an answer with a local LLM and exposing the supporting document references.
-- Creating both a command-line interface and a Streamlit web interface.
-- Supporting user uploads through the application, instead of requiring every document to be added to the project folder manually.
+- Extracting text from PDF and DOCX files and splitting it into overlapping chunks.
+- Creating embeddings locally with Ollama and storing them in ChromaDB.
+- Using the same retrieval and generation functions from a terminal and a web interface.
+- Comparing the pages retrieved, the answer given and the citation used for each evaluation question.
 
 ## 3. Tools used
 
 | Tool | Where I used it |
 |---|---|
-| Python 3.12 | Main application code |
-| VS Code | Editing and running the project |
-| LangChain | Connecting the document, retrieval, and model components |
-| Ollama + `llama3.2:3b` | Generating answers locally |
-| Ollama + `qwen3-embedding:0.6b` | Converting text and questions into embeddings |
-| ChromaDB | Storing and retrieving document vectors |
-| PyMuPDF | Extracting text from PDF pages |
-| `python-docx` | Reading DOCX files |
-| Streamlit | Upload interface and document chat |
-
-The model and embedding names are configured in [`.env.example`](.env.example), rather than being hard-coded into each script.
+| Python 3.12 and VS Code | Developing and running the application on Windows |
+| PyMuPDF and `python-docx` | Reading PDF pages and extracting DOCX paragraphs and tables |
+| LangChain | Splitting documents and connecting retrieval to the local models |
+| Ollama with `qwen3-embedding:0.6b` | Embedding document chunks and questions |
+| ChromaDB | Storing vectors and retrieving similar chunks |
+| Ollama with `llama3.2:3b` | Generating answers from the supplied passages |
+| Streamlit | Uploading documents, asking questions and viewing source excerpts |
 
 ## 4. How the application works
 
-The PDF is **not** used to retrain Llama 3.2. Instead, its contents are retrieved at question time and included in the prompt sent to the model.
+Indexing happens before a question is asked. The loader extracts the handbook text, retains PDF page numbers and divides the text into chunks. At question time, the application embeds the question, retrieves similar chunks and passes their text and numbered source labels to Llama 3.2. The handbook supplies context at inference time.
 
 ```mermaid
 flowchart TD
-    A[Local PDFs / DOCX files] --> C[Read text and preserve source details]
-    B[PDF / DOCX uploads in Streamlit] --> C
-    C --> D[Split text into overlapping chunks]
-    D --> E[Qwen3 embedding model via Ollama]
-    E --> F[ChromaDB vector index]
-    G[User question] --> H[Embed the question]
-    H --> F
-    F --> I[Retrieve top matching chunks]
-    I --> J[Question + retrieved passages]
-    J --> K[Llama 3.2 via Ollama]
-    K --> L[Answer and supporting source information]
+    A["Handbook in data folder"] --> B["Extract and chunk text"]
+    B --> C["Embed and index chunks"]
+    D["Student question"] --> E["Embed question"]
+    C --> F["Retrieve top four chunks"]
+    E --> F
+    F --> G["Build numbered evidence prompt"]
+    D --> G
+    G --> H["Generate answer"]
 ```
 
-The configuration used in the submitted project is:
-
-| Setting | Value |
+| Setting | Value used |
 |---|---|
 | Language model | `llama3.2:3b` |
 | Embedding model | `qwen3-embedding:0.6b` |
-| Chunk size | 900 characters |
-| Chunk overlap | 150 characters |
-| Retrieved chunks | Top 4 by default |
-| Vector collection | `university_documents` |
+| Chunk size / overlap | 900 / 150 characters |
+| Retrieval depth in the evaluation | 4 chunks per question |
+| Local vector collection | `university_documents` |
 
-For local documents, the index is saved under `chroma_db/`. The Streamlit upload path creates a separate temporary index so uploaded files do not overwrite the locally indexed handbook.
+The saved-document index lives under `chroma_db/`. Streamlit builds a separate temporary index for uploaded files. The defaults and environment settings are in [the configuration module](src/config.py) and [the example environment file](.env.example).
 
 ## 5. Tasks and implementation
 
 ### 5.1 Setting up the environment
 
-I used Python 3.12 and created a virtual environment to keep the required libraries separate from my other projects. I ran into an installation issue because `requirements.txt` was initially empty; when I tried to fix it, some PowerShell commands ended up inside the file and `pip` rejected them. The file was corrected to contain package names only.
+I used a project virtual environment named `rag_env`. During initial setup, I corrected an empty and then incorrectly formatted dependency file. Later, the Ollama setup check succeeded while the evaluator still failed to import `langchain_chroma`. Running the evaluator with the Python interpreter inside `rag_env` resolved the import issue. This mattered because the setup check lists installed Ollama models, while the evaluator also imports the Python retrieval libraries.
 
-The local environment folder (`rag_env`) was **removed from the submission** because it occupied roughly 1.6 GB. Python environments contain installed dependencies, not the original project implementation, so there is no reason to store them in GitHub. The smaller `.venv` folder that remains in the original exported ZIP should also be excluded from the final repository.
+To reproduce the setup on Windows, open PowerShell in `Lab-05-RAG-Architecture`. Create the environment on the first run:
+
+```powershell
+py -3.12 -m venv rag_env
+& .\rag_env\Scripts\python.exe -m pip install -r .\requirements.txt
+```
+
+With Ollama running, download either model if it is missing, then check the configuration:
+
+```powershell
+ollama pull llama3.2:3b
+ollama pull qwen3-embedding:0.6b
+& .\rag_env\Scripts\python.exe -m src.check_setup
+```
 
 ### 5.2 Loading and splitting documents
 
-In [`src/documents.py`], PDFs are read page by page with PyMuPDF. The extracted text is stored with its original filename and page number. DOCX files are also supported.
-
-After extraction, `RecursiveCharacterTextSplitter` creates overlapping chunks. Splitting is necessary because sending an entire handbook to the model for every question would be inefficient, and the model has a limited context window.
-
-A limitation here is that scanned or image-only PDFs are not automatically processed with OCR.
+[The document loader](src/documents.py) reads PDFs page by page and stores the original filename and one-based PDF page number with each chunk. For DOCX, it reads paragraphs and tables. The page-based evaluation in this lab uses a PDF. The splitter overlaps adjacent chunks by 150 characters so some context remains at chunk boundaries.
 
 ### 5.3 Building the document index
 
-[`src/ingest.py`](src/ingest.py) reads supported files from `data/`, converts the text into chunks, and stores their embeddings in ChromaDB through [`src/rag_core.py`](src/rag_core.py).
+[The ingestion script](src/ingest.py) reads supported files from `data/` and builds the saved ChromaDB index. With the handbook in that folder, run the following for a fresh index. Running ingestion again rebuilds the collection from the current contents of `data/`.
 
-The ingestion script also creates [`results/ingestion_summary.json`](results/ingestion_summary.json), which records the number of files and indexed chunks. The saved summary is the evidence for the dataset figures reported below.
+```powershell
+& .\rag_env\Scripts\python.exe -m src.ingest
+```
 
-![Indexing summary from VS Code](screenshots/1.png)
-
-*Figure 1. Successful local ingestion and the recorded JSON summary in VS Code.*
+![Figure 1. Local handbook ingestion and the saved JSON summary in VS Code.](screenshots/1.png)
 
 ### 5.4 Asking questions from the terminal
 
-[`src/rag_pipeline.py`](src/rag_pipeline.py) provides a command-line interface. After indexing a document, I could type a university-related question and receive a generated answer together with retrieved source details.
+[The terminal application](src/rag_pipeline.py) accepts interactive questions or a single question using `-q`. For example:
 
-One question I tried was:
+```powershell
+& .\rag_env\Scripts\python.exe -m src.rag_pipeline -q "What modules are listed in the programme handbook?"
+```
 
-> What modules are listed in the programme handbook?
+The recorded response included **MM 1001 – Concept Development**, **MM 1002 – World of Multimedia** and **MM 1003 – Computing Fundamentals**. These are entries from the multimedia table on PDF page 19. The question did not specify a programme, and the response covered only part of the handbook.
 
-The terminal response listed module codes and names such as **MM 1001 – Concept Development**, **MM 1002 – World of Multimedia**, and **MM 1003 – Computing Fundamentals**. These examples appear in the multimedia programme-content table on page 19 of the handbook.
-
-![Terminal question and generated response](screenshots/2.png)
-
-*Figure 2. A document-based question answered through the terminal RAG pipeline.*
+![Figure 2. Terminal response to the question about handbook modules.](screenshots/2.png)
 
 ### 5.5 Building the Streamlit interface
 
-[`app.py`](app.py) gives the project a simple chat interface. It includes:
+[The Streamlit application](app.py) lets the user select the saved index or upload PDF and DOCX files, change the number of retrieved chunks, clear the chat and expand the source excerpts. The upload control accepts multiple files. The screenshots below document a run with one PDF.
 
-- A document upload control for PDF and DOCX files.
-- A choice between locally indexed documents and uploaded documents.
-- A slider for the number of retrieved chunks.
-- A conversation window and an option to clear the chat.
-- Expandable supporting excerpts with source filenames and PDF page numbers.
+```powershell
+& .\rag_env\Scripts\python.exe -m streamlit run app.py
+```
 
-The application code accepts multiple files in one upload operation. In the screenshots submitted with this project, I demonstrated the upload and indexing flow with **one PDF**. Multiple simultaneous PDF uploads have not yet been documented as a separate completed test.
+![Figure 3. Streamlit after the handbook was uploaded and indexed.](screenshots/3.png)
 
-![University AI Assistant after document upload](screenshots/3.png)
-
-*Figure 3. Streamlit interface showing the selected handbook and an indexed upload.*
-
-![University AI Assistant question and answer](screenshots/4.png)
-
-*Figure 4. A handbook question answered in the Streamlit chat interface.*
+![Figure 4. Handbook question and response in the Streamlit chat.](screenshots/4.png)
 
 ### 5.6 Handling retrieved evidence
 
-The RAG core requests the most similar document chunks from ChromaDB and sends those passages to Llama 3.2 with instructions to stay within the supplied evidence. Source filenames and page numbers are retained so the retrieved passages can be inspected.
+[The RAG implementation](src/rag_core.py) labels the retrieved chunks `[1]` to `[4]` at the evaluation setting. The prompt asks the model to cite the supporting excerpts and to acknowledge a question it cannot answer from them. The application also displays the retrieved sources. I scored a citation only when the **answer itself** identified an excerpt supporting its claim about the correct programme.
 
-This is useful, but the prompt alone cannot guarantee factual answers. A relevant-looking chunk may still be incomplete, and a model can misunderstand or overgeneralise it. The retrieved passages therefore need to be checked when judging answer correctness.
+### 5.7 Evaluating the four questions
 
-### 5.7 Evaluation support
+I used three answerable questions with a reference answer, handbook filename and expected PDF page. The fourth asked for an exam room on a specific date that the handbook does not give. I left the expected source and page blank for that case. With the handbook already indexed, I ran:
 
-[`src/evaluate.py`](src/evaluate.py) contains code to save generated answers, expected sources, retrieval hits, reciprocal ranks, and response times. However, the submitted [`evaluation/questions.csv`](evaluation/questions.csv) is empty, and there is **no completed quantitative evaluation result** in this archive.
+```powershell
+& .\rag_env\Scripts\python.exe -m src.evaluate
+```
 
-I am therefore not reporting fabricated accuracy, Recall@5, MRR, or latency numbers. The current evidence is the successful indexing record and the demonstrated question-answering workflow.
+[The evaluator](src/evaluate.py) records the retrieved pages in rank order, the generated answer and the elapsed time. A page hit requires the expected **filename and page** to appear together among the first four chunks. For each response, I separately checked whether it answered the question correctly and, for the three factual questions, whether its citation supported the answer. For the exam-room question, the expected behaviour was to acknowledge the missing information.
+
+[Evaluation questions and reference answers](evaluation/questions.csv) · [Evaluation results](results/evaluation_results.csv)
 
 ## 6. Results and evidence
 
 ### 6.1 Document indexing
 
-The uploaded project includes one handbook used for the saved indexing run:
-
-**Document:** `e420ab94c440_COMPUTING_AWARD_HANDBOOK_MOHE__2_.pdf` — NSBM Computing Awards Handbook.
-
-| Recorded result | Value |
+| Recorded measure | Result |
 |---|---:|
-| Documents in the saved ingestion run | **1 PDF** |
-| Pages with extracted text | **20** |
-| Indexed chunks | **45** |
-| Ingestion warnings | **0** |
-| Indexing date (UTC) | **24 November 2026** |
+| Handbooks indexed | 1 PDF |
+| PDF pages with extracted text | 20 |
+| Chunks indexed | 45 |
+| Ingestion warnings | 0 |
+| Indexing date (UTC) | 24 November 2026 |
 
-These numbers are taken from the saved `ingestion_summary.json`. They are not estimates.
+[Ingestion record](results/ingestion_summary.json) · [NSBM Computing Awards Handbook](data/e420ab94c440_COMPUTING_AWARD_HANDBOOK_MOHE__2_.pdf)
 
-### 6.2 Question-answering demonstration
+### 6.2 Four-question baseline
 
-The recorded screenshots show that:
+The retrieved pages below follow the exact rank order returned by the evaluator. A page can appear more than once because several chunks may come from the same page.
 
-1. The handbook was read and indexed without ingestion warnings.
-2. The terminal assistant accepted a question about handbook modules and returned a list of module names.
-3. Streamlit accepted a PDF upload and reported successful indexing.
-4. The web interface displayed a response to the same kind of question.
+| Question | Reference answer | Retrieved PDF pages | Model response | Supporting citation in answer |
+|---|---|---|---|---|
+| Is CS304.3 core or elective in Software Engineering? | Elective, 3 credits (p. 10) | 10, 10, 16, 7 | **Incorrect.** Answered core. | No citation given. |
+| Is CS304.3 core or elective in Computer Science? | Core, 3 credits (p. 13) | 10, 10, 16, 16 | **Correct.** Answered core, 3 credits. The expected programme page was absent. | No citation given. |
+| What is the Year 2 Computer Science code for Systems Fundamentals? | CS202.3 (p. 13) | 13, 7, 10, 16 | **Incorrect.** Answered SE201.3, the code for Systems Analysis and Design. | Cited `[2]`, page 7. That excerpt pairs SE201.3 with a different module. |
+| Which room is assigned to the CS304.3 exam on 17 March 2031? | Room unspecified | 16, 7, 10, 14 | **Correct.** Reported that the information could not be found in the uploaded documents. | N/A for this abstention. |
 
-The answer included real module names from page 19 of the uploaded handbook. However, the question was broad and the visible response focused on **multimedia modules**, rather than providing an exhaustive list of every programme and module in the entire handbook. This is a useful limitation to note: a top-k retriever can find a relevant section without necessarily finding every section needed for a complete answer.
-
+| Measure | Result | What was counted |
+|---|---:|---|
+| Expected file and page retrieved in the top four | **2/3 (66.7%)** | The three questions with a verified page |
+| Correct factual answers | **1/3 (33.3%)** | The three answerable questions |
+| Correct response to missing information | **1/1** | The exam-room question |
+| Correct responses overall | **2/4 (50%)** | One correct factual answer and one correct abstention |
+| Factual answers with a supporting citation | **0/3 (0%)** | The three answerable questions |
 
 ## 7. Observations and discussion
 
-The main thing I learned from this experiment is that **retrieval quality matters as much as the language model**. Llama 3.2 can generate a readable answer, but it only gets the document information that the retriever supplies. If the retrieved chunks are too narrow, the answer may leave out important parts of a longer handbook.
+The Systems Fundamentals result was the most informative. The correct page was ranked first, but the answer quoted the second excerpt, from page 7. That excerpt actually labelled **SE201.3** as **Systems Analysis and Design**. Checking the cited row exposed an error that a filename-only evaluation would have missed.
 
-I also found that keeping the original filename and page number is important. Without these details, it would be difficult to work out whether a generated answer came from the document or from the model's own assumptions.
+The two CS304.3 questions showed a different problem. The answer was wrong for Software Engineering even though page 10 ranked first. For Computer Science, the model gave the correct classification and credit value even though page 13 was missing from the top four. The run establishes that the second answer matched the reference. It does not establish how the model arrived at it.
 
-Using Ollama was useful for trying RAG locally, although the language model and embedding model still need to be downloaded to the computer. The `rag_env` installation also took up considerable disk space, which made it clear why virtual environments should stay outside a GitHub submission.
-
-Another practical point is that supporting document uploads is not the same as proving the system works well on every combination of documents. The application has code for multiple PDF uploads, but this submission only shows a successful test with one handbook.
+Both questions that retrieved the expected page at rank one still received incorrect answers. A page hit tells me where a retrieved chunk came from. It does not tell me whether that chunk preserved the programme heading, module row and column labels together. Inspecting the exact text of those chunks would be my next diagnostic step.
 
 ## 8. Challenges and limitations
 
-- **Dependency setup:** An empty and then incorrectly formatted `requirements.txt` prevented the initial installation. Fixing the environment was part of getting the project running.
-- **Broad questions:** A question asking for all handbook modules produced a relevant but partial module list. More precise questions, larger retrieval coverage, or improved retrieval could help.
-- **Scanned documents:** The current loader expects extractable PDF text. Image-only pages would require OCR.
-- **Answer reliability:** The LLM is instructed to rely on retrieved content, but that is not a guarantee against missing details or unsupported statements.
-- **Evidence coverage:** One uploaded PDF is shown in the screenshots; a separate multi-PDF test, unsupported-question test, and scored evaluation set are not included.
-- **Group extension:** The advanced RAG comparison described in the later pages of Lab Sheet 05 has not been implemented or evaluated in the files submitted here.
+- **Evaluation coverage.** The run used one handbook, three factual questions and one missing-information question. Each factual case changes the page-hit percentage by about 33 percentage points. These counts describe this run.
+- **Programme tables.** The same code occurs in different programmes, and its classification can change. A retrieved excerpt needs enough context to identify the programme and interpret the correct row.
+- **Broad questions.** The terminal demonstration returned genuine multimedia modules, but a top-four search covered only part of a request for modules across the handbook.
+- **Document coverage.** I demonstrated a single PDF upload. Multiple simultaneous uploads remain untested in the recorded examples. Image-only PDFs would require an OCR stage.
+- **Advanced retrieval.** This individual baseline uses dense similarity search. The four cases do not provide a comparison with the separate advanced RAG group activity.
 
 ## 9. Learning outcomes
 
-Working through this lab helped me understand the difference between building a chatbot and building a document-grounded assistant. I became more familiar with extracting text, choosing chunk sizes, storing embeddings, retrieving relevant passages, and connecting the results to a language model.
+I learned to trace an answer back through three pieces of evidence: what the handbook says, which chunks the retriever supplied, and which excerpt the answer cited. Keeping the filename and page number made it possible to diagnose a wrong-programme answer even when the module code itself was genuine.
 
-The most useful part was seeing the same handbook question work from both the command line and a web interface. It showed how the underlying retrieval pipeline can be reused with different interfaces. I also learned to inspect the original PDF rather than assuming that a fluent answer is automatically complete.
-
-If I extended this project, I would start with an evaluation dataset containing verified handbook questions and source pages. I would then test multiple documents and compare retrieval settings before attempting a more advanced approach such as hybrid retrieval or reranking.
+For a follow-up experiment, I would keep these four questions as a baseline and add more pairs where programmes share a module. I would then compare the current splitter against one that keeps programme headings and table rows together, using the same questions, model and retrieval depth. I would compare both page hits and supported answers, since the first measure alone missed two incorrect responses in this run.
 
 ## 10. Project structure
 
-```text
-Lab-05-RAG-Architecture/
-├── app.py                     # Streamlit interface
-├── requirements.txt           # Python dependencies
-├── .env.example               # Ollama and retrieval settings
-├── README.md
-├── src/
-│   ├── __init__.py
-│   ├── check_setup.py          # Check local Ollama installation
-│   ├── config.py
-│   ├── documents.py            # PDF/DOCX extraction and chunking
-│   ├── ingest.py               # Saved-document indexing
-│   ├── rag_core.py             # Retrieval and generation
-│   ├── rag_pipeline.py         # Command-line assistant
-│   └── evaluate.py             # Evaluation script (not yet populated)
-├── data/                       # Local university documents
-├── results/
-│   └── ingestion_summary.json
-├── screenshots/
-│   ├── 1.png
-│   ├── 2.png
-│   ├── 3.png
-│   └── 4.png
-├── evaluation/
-│   └── questions.csv           # Requires reference questions
-└── docs/
-    └── architecture.md         # Not filled in this archive
-```
+| Path | Purpose |
+|---|---|
+| [`app.py`](app.py) | Streamlit upload and chat interface |
+| [`requirements.txt`](requirements.txt) and [`.env.example`](.env.example) | Python dependencies and local configuration |
+| [`src/check_setup.py`](src/check_setup.py) and [`src/config.py`](src/config.py) | Ollama model checks, paths and retrieval settings |
+| [`src/documents.py`](src/documents.py) and [`src/ingest.py`](src/ingest.py) | Document extraction, chunking and indexing |
+| [`src/rag_core.py`](src/rag_core.py) and [`src/rag_pipeline.py`](src/rag_pipeline.py) | Retrieval, generation and the terminal interface |
+| [`src/evaluate.py`](src/evaluate.py) and [`evaluation/questions.csv`](evaluation/questions.csv) | Evaluation script, questions, references and expected pages |
+| [`results/ingestion_summary.json`](results/ingestion_summary.json) and [`results/evaluation_results.csv`](results/evaluation_results.csv) | Saved indexing record and four-question results |
+| [`data/`](data/) and [`screenshots/`](screenshots/) | Source handbook and terminal/Streamlit evidence |
 
-The `chroma_db/` directory is created when local documents are indexed. The `rag_env/` and `.venv/` folders are local Python environments and should not be committed to GitHub.
+`rag_env/` holds the local Python environment. The ingestion step generates `chroma_db/` from the handbook.
 
 ## 11. Conclusion
 
-This lab gave me a working starting point for a university-document assistant. The local ingestion run processed a 20-page computing handbook into 45 chunks, and the screenshots show that I could ask a handbook question through both the terminal and Streamlit.
-
-There is still work to do before calling it a thoroughly evaluated RAG system. The demonstration uses one PDF, and I have not included a scored evaluation dataset or an advanced retrieval comparison. Even so, the project helped me understand how document loading, embeddings, vector search, and an LLM fit together in a real application.
+I built and tested a local handbook assistant with terminal and Streamlit interfaces. The indexing run produced 45 chunks from 20 pages with extracted text. The assistant could retrieve module information and recognise one question the handbook could not answer. Its most serious error for a student was the Software Engineering answer: it described an elective as core after retrieving the correct page first. Before relying on the assistant for programme advice, I would want to see it consistently identify the right programme, read the correct table row and cite that evidence.
 
 ## 12. References
 
-1. PUSL3205 – Large Language Models and Generative AI, *Lab Sheet 05: RAG Architecture*, module handout.
-2. NSBM Faculty of Computing, *UGC Computing Awards Handbook*, the PDF used in this experiment.
+1. PUSL3205 – Large Language Models and Generative AI. *Lab Sheet 05: RAG Architecture*. Module handout.
+2. NSBM Faculty of Computing. [*Computing Awards Handbook*](data/e420ab94c440_COMPUTING_AWARD_HANDBOOK_MOHE__2_.pdf). Handbook used in the indexing and evaluation runs.
 3. [LangChain documentation](https://docs.langchain.com/)
 4. [Ollama documentation](https://docs.ollama.com/)
 5. [Chroma documentation](https://docs.trychroma.com/)
 6. [Streamlit documentation](https://docs.streamlit.io/)
-
----
