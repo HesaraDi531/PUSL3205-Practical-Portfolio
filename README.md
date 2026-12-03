@@ -51,7 +51,7 @@ I worked with the [UCI Sentiment Labelled Sentences dataset](https://archive.ics
 
 **Objective:** Explore how an LLM can support creative problem solving and early-stage product development for a real student need.
 
-For **Group 5 — The Busy Student**, I examined the difficulty of managing lectures, assignments, group projects, deadlines, independent study and personal commitments. The activity focused on defining user needs and considering a product concept, target users, core features and possible interface design, with an LLM acting as an ideation partner.
+For Group 5’s Busy Student scenario, I developed **StudyFlow** as an individual concept. The presentation includes a week-view mock-up and shows how a student could revise a plan when a group meeting takes the hour reserved for assignment testing. The portfolio includes the [concept PDF](Lab-02-LLM-Everyday-Life/StudyFlow-concept.pdf), [presentation and mock-up](Lab-02-LLM-Everyday-Life/group-activity/StudyFlow-presentation.pptx), and [group activity records](Lab-02-LLM-Everyday-Life/group-activity/).
 
 The uploaded deliverable is a **learning and reflection README**, not a deployed software application. It discusses prompt clarity, prioritisation, user-centred thinking, collaboration and the need to evaluate AI suggestions critically. The lab sheet also calls for a visual mock-up and short group presentation; those are not included as separate artifacts in this repository.
 
